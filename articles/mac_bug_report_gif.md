@@ -1,10 +1,12 @@
 # Mac で GIF 録画もスクショ編集もできる CleanShot X が便利すぎる！
 
+**広告**　この記事には CleanShot X のアフィリエイトリンクが含まれます。リンクを経由して購入すると、筆者に紹介料が入ります。
+
 GitHub の PR に、ほんの数秒の操作を GIF で貼りたい。
 
 [Mac 標準の画面収録](https://support.apple.com/ja-jp/102618)なら `Shift + Command + 5` で録れます。ただ、保存されるのは MOV ファイルです。操作は数秒で終わるのに、そこから GIF に変換するのがちょっと面倒です。
 
-[以前の振り返り](https://koko206.hatenablog.com/entry/2026/01/05/013450)でも少し触れた [CleanShot X](https://cleanshot.com/) を試したきっかけがこれでした。『Record GIF』を選んで録画して、あとはそのまま PR にドラッグするだけです。
+[以前の振り返り](https://koko206.hatenablog.com/entry/2026/01/05/013450)でも少し触れた [CleanShot X](https://go.cleanshot.com/XpNcOQG) を試したきっかけがこれでした。『Record GIF』を選んで録画して、あとはそのまま PR にドラッグするだけです。
 
 スクショに矢印を 1 本足したいときも、撮ったらすぐ左下のプレビューから編集できます。矢印を引いたら、今度は編集画面からそのまま PR にドラッグ。撮ってから貼るまで、一度も Finder を開かずに済むのが便利すぎる！
 
@@ -14,7 +16,7 @@ GitHub の PR に、ほんの数秒の操作を GIF で貼りたい。
 
 例として、架空の受信トレイを用意しました。『未読のみ』をオンにしてから『更新』を押すところを録ってみます。
 
-CleanShot X の『[All-In-One](https://cleanshot.com/features#all-in-one)』を開いて、スイッチと更新ボタン、メール一覧が入るようにドラッグします。下のツールバーの右端にある、ビデオカメラのアイコンが『Recording』です。
+CleanShot X の『[All-In-One](https://go.cleanshot.com/UreTCzQ#all-in-one)』を開いて、スイッチと更新ボタン、メール一覧が入るようにドラッグします。下のツールバーの右端にある、ビデオカメラのアイコンが『Recording』です。
 
 ![受信トレイを囲んだ状態。画面下のツールバーで OCR の右隣に Recording がある](./img/cleanshot_recording_area.png)
 
@@ -22,7 +24,7 @@ CleanShot X の『[All-In-One](https://cleanshot.com/features#all-in-one)』を�
 
 ![収録範囲の上に Record GIF と Record Video が並ぶメニュー](./img/cleanshot_recording_options.png)
 
-この段階で[録画の形式](https://cleanshot.com/features#recording)を選べます。
+この段階で[録画の形式](https://go.cleanshot.com/UreTCzQ#recording)を選べます。
 
 - 『Record GIF』で、短い操作をそのまま GIF にする
 - 『Record Video』で、音声も収録できる MP4 動画を作る
@@ -45,7 +47,7 @@ CleanShot X の『[All-In-One](https://cleanshot.com/features#all-in-one)』を�
 
 ![受信トレイの右上に未読のみのスイッチと更新ボタンが並んでいる](./img/cleanshot_inbox_capture.png)
 
-スクショを撮ると、手元の環境では画面の左下に小さなプレビューが出ます。これが [Quick Access Overlay](https://cleanshot.com/features#quickaccess) です。
+スクショを撮ると、手元の環境では画面の左下に小さなプレビューが出ます。これが [Quick Access Overlay](https://go.cleanshot.com/UreTCzQ#quickaccess) です。
 
 続けて 2 枚撮ると、プレビューも縦に 2 枚並びます。下の 1 枚にマウスを乗せてみると、こんな感じでボタンが出てきます。
 
@@ -65,7 +67,7 @@ CleanShot X の『[All-In-One](https://cleanshot.com/features#all-in-one)』を�
 
 PR の説明を書いているうちに、先に撮った変更前のスクショも貼りたくなることがあります。
 
-Quick Access Overlay は、直前に閉じたプレビューを呼び戻せます。変更後の画像を『Annotate』で開いて、そこに変更前の画像をドラッグすると、[同じ編集画面に 2 枚を並べられます](https://cleanshot.com/features#annotate)。
+Quick Access Overlay は、直前に閉じたプレビューを呼び戻せます。変更後の画像を『Annotate』で開いて、そこに変更前の画像をドラッグすると、[同じ編集画面に 2 枚を並べられます](https://go.cleanshot.com/UreTCzQ#annotate)。
 
 ## 撮ったら必ず編集するなら
 
@@ -79,7 +81,7 @@ open 'cleanshot://capture-area?action=annotate'
 
 範囲をドラッグして指を離すと、その画像が『Annotate』で開きます。
 
-[公式の URL スキーム](https://cleanshot.com/docs-api)では、撮影後の動作を `action` で指定できます。たとえば `annotate` を `pin` に変えると、撮った画像を手前に固定できます。変更前のスクショを横に置いて、実装中の画面と見比べたいときに便利です。
+[公式の URL スキーム](https://go.cleanshot.com/ju7qhf6)では、撮影後の動作を `action` で指定できます。たとえば `annotate` を `pin` に変えると、撮った画像を手前に固定できます。変更前のスクショを横に置いて、実装中の画面と見比べたいときに便利です。
 
 ## 一瞬だけ出るエラーは動画で残す
 
@@ -97,4 +99,4 @@ open 'cleanshot://capture-area?action=annotate'
 
 動画をそのまま添付できて、スクショにはたまに矢印を引くくらいなら、まずは Mac 標準の機能で十分です。
 
-[CleanShot X は有料](https://cleanshot.com/pricing)です。PR を書くたびに動画を GIF に変換していたり、変更前後のスクショを並べるために別のアプリを開いていたりするなら、このあたりの手間をまとめて省けます。
+[CleanShot X は有料](https://go.cleanshot.com/hS7HCne)です。PR を書くたびに動画を GIF に変換していたり、変更前後のスクショを並べるために別のアプリを開いていたりするなら、このあたりの手間をまとめて省けます。
