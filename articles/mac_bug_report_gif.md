@@ -1,10 +1,12 @@
-# CleanShot X で Mac の画面をそのまま GIF にする方法とスクショ編集の小技
+# Mac で GIF 録画もスクショ編集もできる CleanShot X が便利すぎる！
 
 GitHub の PR に、ほんの数秒の操作を GIF で貼りたい。
 
 [Mac 標準の画面収録](https://support.apple.com/ja-jp/102618)なら `Shift + Command + 5` で録れます。ただ、保存されるのは MOV ファイルです。操作は数秒で終わるのに、そこから GIF に変換するのがちょっと面倒です。
 
-[以前の振り返り](https://koko206.hatenablog.com/entry/2026/01/05/013450)でも少し触れた [CleanShot X](https://cleanshot.com/) を試したきっかけがこれでした。録り始めるときに『Record GIF』を選べます。
+[以前の振り返り](https://koko206.hatenablog.com/entry/2026/01/05/013450)でも少し触れた [CleanShot X](https://cleanshot.com/) を試したきっかけがこれでした。『Record GIF』を選んで録画して、あとはそのまま PR にドラッグするだけです。
+
+スクショに矢印を 1 本足したいときも、撮ったらすぐ左下のプレビューから編集できます。矢印を引いたら、今度は編集画面からそのまま PR にドラッグ。撮ってから貼るまで、一度も Finder を開かずに済むのが便利すぎる！
 
 <!-- more -->
 
