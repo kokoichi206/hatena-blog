@@ -69,6 +69,24 @@ import com.amplifyframework.auth.cognito.exceptions.service.UserNotFoundExceptio
 
 2 行目は `service` が 1 階層入っています。配下のパッケージもまとめて禁止するため、パッケージ名を境界とした前方一致で判定しています。
 
+## AI エージェントに任せるほど決定論的なチェックを増やしたい
+
+Claude Code や Codex に画面の実装を頼むとき、AGENTS.md や CLAUDE.md に「認証エラーの分類には `error.cognitoFailure` を使う」と書いておくことはできます。ただ、実装を頼むたびに守ってくれるとは限りません。別の AI にレビューを頼んでも、毎回同じ違反を指摘してくれる保証はありません。
+
+一方、今回の「このディレクトリでこのパッケージを import しているか」は、コードと設定、ktlint とルールのバージョンが同じなら毎回同じ結果になります。AI エージェントに実装を任せる範囲が広がるほど、こういう決定論的なチェックを増やしておきたいと思っています。
+
+もう 1 つ工夫したのが、違反時のメッセージです。例えば、feature 層で `NotAuthorizedException` を import すると、minken-mobile のルールは以下のメッセージを返します。
+
+```text
+この階層では import できない: com.amplifyframework.auth.exceptions.NotAuthorizedException（禁止設定: com.amplifyframework.auth.exceptions。理由と代替は android/lint-rules/docs/no-forbidden-import.md）
+```
+
+最後に付けたパスをたどると、なぜ画面側で例外を分類しないのか、代わりにどう書くのかがコード例付きで分かります。
+
+これなら、AI エージェント自身が lint の出力からドキュメントを開き、`is NotAuthorizedException` で分岐していた箇所を `error.cognitoFailure` を使う形に直せます。あとは `android/` で CI と同じ `./gradlew ktlintCheck` を実行すれば、禁止 import が残っていないかを確認できます。
+
+もちろん、ログイン画面とパスワード変更画面でそれぞれ適切な文言を選べているかは、このルールでは分かりません。そこは画面ごとのテストやレビューで確認します。
+
 ## 公開コードで同じルールを試す
 
 ここからは、手元で試せるように、同じ仕組みを使っている [Life Console の lint-rules](https://github.com/kokoichi206/life-console/tree/9854380f51c2a209c28d758d5b5baf658ddc2e37/clients/android/lint-rules) を使います。こちらは Android ウィジェットの入力や認証を外部ブラウザに任せているため、アプリ側で WebView や通信ライブラリの import を禁止しています。
