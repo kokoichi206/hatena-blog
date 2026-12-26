@@ -1,14 +1,77 @@
-# ktlint カスタムルールの作り方：禁止 import を Gradle・CI で検査する
+# ktlint カスタムルールの作り方：Android の feature 層だけで特定の import を禁止する
 
-Android のウィジェットを作っています。入力と認証は外部ブラウザに任せ、アプリ側には WebView や直接の通信処理を持たせない方針です。
+Android アプリの minken-mobile では、ログイン画面でもパスワード変更画面でも Amazon Cognito を使っています。
 
-この方針をコードでも検査できるように、`android.webkit` や `java.net` の import を検出する ktlint のカスタムルールを追加しました。ルールの実装から `RuleSetProviderV3` による登録、Gradle と GitHub Actions での実行までを残しておきます。
+どちらの画面でも Amplify の `NotAuthorizedException` を考慮する必要があります。ただ、各画面の ViewModel で以下の import を見かけたら、レビューで指摘したいです。
+
+```kotlin
+import com.amplifyframework.auth.exceptions.NotAuthorizedException
+```
+
+これを ktlint で検出するようにしました。同じ import でも、認証処理をまとめた `:core:auth` では通して、`feature/` 配下では CI を落とします。
 
 <!-- more -->
 
-## 環境と全体のコード
+## 例外を分類する場所と表示する文言を決める場所
 
-実装は公開リポジトリ [Life Console の lint-rules](https://github.com/kokoichi206/life-console/tree/9854380f51c2a209c28d758d5b5baf658ddc2e37/clients/android/lint-rules)にあります。記事では要点を抜粋します。
+きっかけは、パスワード変更画面で現在のパスワードを間違えても「パスワードの変更に失敗しました」としか表示されなかったことです。
+
+当時は例外の `message` に `NotAuthorizedException` や `incorrect` が含まれるかを調べていました。実機で取れた文字列は `Failed since user is not authorized.` で、どちらの条件にも当てはまりません。
+
+そこで、Amplify が返す例外の型を見て、アプリ内で使う `CognitoAuthFailure` に変換する処理を `:core:auth` にまとめました。`Throwable.cognitoFailure` の分岐を一部抜粋します。
+
+```kotlin
+is NotAuthorizedException -> CognitoAuthFailure.NOT_AUTHORIZED
+is InvalidPasswordException -> CognitoAuthFailure.INVALID_PASSWORD
+```
+
+ここで「現在のパスワードが正しくありません」という文言まで決めてしまうと、ほかの画面で困ります。同じ `NOT_AUTHORIZED` でも、操作によってユーザーに伝えたいことが違います。
+
+| 操作 | 画面での扱い |
+| --- | --- |
+| ログイン | ログイン情報が正しくない |
+| パスワード変更 | 現在のパスワードが正しくない |
+| ユーザー登録の確認 | すでに確認済み |
+
+例えば `ChangePasswordViewModel` では以下のようにしています。
+
+```kotlin
+private fun mapChangePasswordError(
+  error: Throwable,
+): Int = when (error.cognitoFailure) {
+  CognitoAuthFailure.NOT_AUTHORIZED -> R.string.change_password__error_incorrect
+  CognitoAuthFailure.INVALID_PASSWORD -> R.string.change_password__error_policy_violation
+  else -> R.string.change_password__error_general
+}
+```
+
+これで画面側は Amplify の例外型を知らずに済みます。ただし、コンパイルが通る場所では、次に画面を追加する人がまた `is NotAuthorizedException` と書けてしまいます。
+
+そこで、例外型を各画面で個別に分類し始めたら、import の時点で気づけるようにしました。元の `error.message?.contains(...)` は import がなくても書けるので、そちらは別のルールで検査しています。
+
+## 禁止する場所とパッケージを .editorconfig に書く
+
+minken-mobile の `android/.editorconfig` には次の設定があります。
+
+```editorconfig
+[feature/**.kt]
+minken_forbidden_import_prefixes = com.amplifyframework.auth.exceptions, com.amplifyframework.auth.cognito.exceptions
+```
+
+ポイントは、ファイルの場所と import 先を別々に指定することです。どのファイルに適用するかは .editorconfig のセクションに任せます。ルール側では、そのファイルに対して渡された禁止リストだけを見ます。
+
+例えば、以下の 2 行はどちらも feature 層で違反になります。
+
+```kotlin
+import com.amplifyframework.auth.exceptions.NotAuthorizedException
+import com.amplifyframework.auth.cognito.exceptions.service.UserNotFoundException
+```
+
+2 行目は `service` が 1 階層入っています。配下のパッケージもまとめて禁止するため、パッケージ名を境界とした前方一致で判定しています。
+
+## 公開コードで同じルールを試す
+
+ここからは、手元で試せるように、同じ仕組みを使っている [Life Console の lint-rules](https://github.com/kokoichi206/life-console/tree/9854380f51c2a209c28d758d5b5baf658ddc2e37/clients/android/lint-rules) を使います。こちらは Android ウィジェットの入力や認証を外部ブラウザに任せているため、アプリ側で WebView や通信ライブラリの import を禁止しています。
 
 | 対象 | バージョン |
 | --- | --- |
@@ -22,7 +85,7 @@ Android のウィジェットを作っています。入力と認証は外部ブ
 
 以降のパスは、特記がなければ `clients/android/` からの相対パスです。
 
-## 禁止する import を .editorconfig に書く
+### Life Console の .editorconfig
 
 ウィジェットの実装で次の import が追加されたら、lint を失敗させます。
 
@@ -223,6 +286,6 @@ GitHub Actions でも、JDK 17 と Android SDK を準備した後に同じコマ
 
 検査しているのは import の構文です。例えば `android.webkit.WebView` とコード中に完全修飾名で書き、import を使わなければ、このルールでは検出できません。型解決を伴う利用箇所の検査まではしていません。
 
-また、プロパティ未設定のファイルは検査対象外で、`@file:Suppress("ktlint:life-console:no-forbidden-import")` による抑制もできます。通信処理をすべて禁止する仕組みとしてではなく、決めた階層に禁止 import が入ったことを CI で知らせる用途にしています。
+また、プロパティ未設定のファイルは検査対象外で、`@file:Suppress("ktlint:life-console:no-forbidden-import")` による抑制もできます。minken-mobile でも、feature 層で直接例外型を参照する経路をすべて塞げるわけではありません。
 
-以前書いた [CLAUDE.md の規約を ESLint カスタムルールにする記事](https://koko206.hatenablog.com/entry/2026/07/08/173341)と同じく、今回も構文で判断できる規約を 1 つ選びました。レビューでは、lint が見ていない完全修飾名での参照や、例外を認める理由を確認します。
+以前書いた [CLAUDE.md の規約を ESLint カスタムルールにする記事](https://koko206.hatenablog.com/entry/2026/07/08/173341)と同じく、今回も構文で判断できる部分を lint に任せました。レビューでは、lint が見ていない完全修飾名での参照や、例外を認める理由を確認します。
