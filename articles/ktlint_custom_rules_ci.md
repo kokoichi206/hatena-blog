@@ -1,14 +1,19 @@
 # ktlint カスタムルールの作り方：Android の feature 層だけで特定の import を禁止する
 
-Android アプリの minken-mobile では、ログイン画面でもパスワード変更画面でも Amazon Cognito を使っています。
+現在開発中の Android アプリでは、ログイン画面でもパスワード変更画面でも Amazon Cognito を使っています。
 
-どちらの画面でも Amplify の `NotAuthorizedException` を考慮する必要があります。ただ、各画面の ViewModel で以下の import を見かけたら、レビューで指摘したいです。
+Amplify を使うにあたり、どちらの画面でもライブラリの返す `NotAuthorizedException` を考慮する必要があります。<br>
+ただ、なるべく外部ライブラリの依存を直接複数箇所で持つのはメンテナンスコスト的に避けたい思いがあり、一度 domain モデル（のエラー等）に変換した上で feature 層から呼ぶような設計をとっていました。
+
+これを AI Agent が守ってくれるかどうかは skill の "お祈り" に書いて運用していたのですが、ktlint で決定論的に検出するようにしてみたのでその共有です。
+
+具体的には、以下の import です。
 
 ```kotlin
 import com.amplifyframework.auth.exceptions.NotAuthorizedException
 ```
 
-これを ktlint で検出するようにしました。同じ import でも、認証処理をまとめた `:core:auth` では通して、`feature/` 配下では CI を落とします。
+これを ktlint でライブラリの依存を閉じ込めたパッケージ**以外**で import してないかを検出するようにしました。
 
 <!-- more -->
 
@@ -16,7 +21,8 @@ import com.amplifyframework.auth.exceptions.NotAuthorizedException
 
 きっかけは、パスワード変更画面で現在のパスワードを間違えても「パスワードの変更に失敗しました」としか表示されなかったことです。
 
-当時は例外の `message` に `NotAuthorizedException` や `incorrect` が含まれるかを調べていました。実機で取れた文字列は `Failed since user is not authorized.` で、どちらの条件にも当てはまりません。
+当時は例外の `message` に `NotAuthorizedException` や `incorrect` が含まれるかを調べていました。<br>
+実機で取れた文字列は `Failed since user is not authorized.` で、どちらの条件にも当てはまりません。
 
 そこで、Amplify が返す例外の型を見て、アプリ内で使う `CognitoAuthFailure` に変換する処理を `:core:auth` にまとめました。`Throwable.cognitoFailure` の分岐を一部抜粋します。
 
@@ -47,15 +53,16 @@ private fun mapChangePasswordError(
 
 これで画面側は Amplify の例外型を知らずに済みます。ただし、コンパイルが通る場所では、次に画面を追加する人がまた `is NotAuthorizedException` と書けてしまいます。
 
-そこで、例外型を各画面で個別に分類し始めたら、import の時点で気づけるようにしました。元の `error.message?.contains(...)` は import がなくても書けるので、そちらは別のルールで検査しています。
+そこで、例外型を各画面で個別に分類し始めたら、import の時点で気づけるようにしました。<br>
+元の `error.message?.contains(...)` は import がなくても書けるので、そちらは別のルールで検査しています。
 
 ## 禁止する場所とパッケージを .editorconfig に書く
 
-minken-mobile の `android/.editorconfig` には次の設定があります。
+`android/.editorconfig` の設定です。記事では独自プロパティの接頭辞を `app` に置き換えています。
 
 ```editorconfig
 [feature/**.kt]
-minken_forbidden_import_prefixes = com.amplifyframework.auth.exceptions, com.amplifyframework.auth.cognito.exceptions
+app_forbidden_import_prefixes = com.amplifyframework.auth.exceptions, com.amplifyframework.auth.cognito.exceptions
 ```
 
 ポイントは、ファイルの場所と import 先を別々に指定することです。どのファイルに適用するかは .editorconfig のセクションに任せます。ルール側では、そのファイルに対して渡された禁止リストだけを見ます。
@@ -71,11 +78,15 @@ import com.amplifyframework.auth.cognito.exceptions.service.UserNotFoundExceptio
 
 ## AI エージェントに任せるほど決定論的なチェックを増やしたい
 
-Claude Code や Codex に画面の実装を頼むとき、AGENTS.md や CLAUDE.md に「認証エラーの分類には `error.cognitoFailure` を使う」と書いておくことはできます。ただ、実装を頼むたびに守ってくれるとは限りません。別の AI にレビューを頼んでも、毎回同じ違反を指摘してくれる保証はありません。
+Claude Code や Codex に画面の実装を頼むとき、AGENTS.md や CLAUDE.md に「認証エラーの分類には `error.cognitoFailure` を使う」と書いておくことはできます。<br>
+ただ、実装を頼むたびに守ってくれるとは限りません。<br>
+別の AI にレビューを頼んでも、毎回同じ違反を指摘してくれる保証はありません。
 
-一方、今回の「このディレクトリでこのパッケージを import しているか」は、コードと設定、ktlint とルールのバージョンが同じなら毎回同じ結果になります。AI エージェントに実装を任せる範囲が広がるほど、こういう決定論的なチェックを増やしておきたいと思っています。
+一方、今回の「このディレクトリでこのパッケージを import しているか」は、コードと設定、ktlint とルールのバージョンが同じなら毎回同じ結果になります。<br>
+AI エージェントに実装を任せる範囲が広がるほど、こういう決定論的なチェックを増やしておきたいと思っています。
 
-もう 1 つ工夫したのが、違反時のメッセージです。例えば、feature 層で `NotAuthorizedException` を import すると、minken-mobile のルールは以下のメッセージを返します。
+もう 1 つ工夫したのが、違反時のメッセージです。<br>
+例えば、feature 層で `NotAuthorizedException` を import すると、今回のルールは以下のメッセージを返します。
 
 ```text
 この階層では import できない: com.amplifyframework.auth.exceptions.NotAuthorizedException（禁止設定: com.amplifyframework.auth.exceptions。理由と代替は android/lint-rules/docs/no-forbidden-import.md）
@@ -89,7 +100,8 @@ Claude Code や Codex に画面の実装を頼むとき、AGENTS.md や CLAUDE.m
 
 ## 公開コードで同じルールを試す
 
-ここからは、手元で試せるように、同じ仕組みを使っている [Life Console の lint-rules](https://github.com/kokoichi206/life-console/tree/9854380f51c2a209c28d758d5b5baf658ddc2e37/clients/android/lint-rules) を使います。こちらは Android ウィジェットの入力や認証を外部ブラウザに任せているため、アプリ側で WebView や通信ライブラリの import を禁止しています。
+ここからは、手元で試せるように、同じ仕組みを使っている [Life Console の lint-rules](https://github.com/kokoichi206/life-console/tree/9854380f51c2a209c28d758d5b5baf658ddc2e37/clients/android/lint-rules) を使います。<br>
+こちらは Android ウィジェットの入力や認証を外部ブラウザに任せているため、アプリ側で WebView や通信ライブラリの import を禁止しています。
 
 | 対象 | バージョン |
 | --- | --- |
@@ -99,7 +111,8 @@ Claude Code や Codex に画面の実装を頼むとき、AGENTS.md や CLAUDE.m
 | Gradle | 8.13 |
 | Java | 17 |
 
-ここで作るのは ktlint のルールです。Android Lint の独自 `Detector` とは別で、Kotlin の構文を検査します。
+ここで作るのは ktlint のルールです。<br>
+Android Lint の独自 `Detector` とは別で、Kotlin の構文を検査します。
 
 以降のパスは、特記がなければ `clients/android/` からの相対パスです。
 
@@ -302,8 +315,10 @@ GitHub Actions でも、JDK 17 と Android SDK を準備した後に同じコマ
 
 ## このルールで検出できる範囲
 
-検査しているのは import の構文です。例えば `android.webkit.WebView` とコード中に完全修飾名で書き、import を使わなければ、このルールでは検出できません。型解決を伴う利用箇所の検査まではしていません。
+検査しているのは import の構文です。<br>
+例えば `android.webkit.WebView` とコード中に完全修飾名で書き、import を使わなければ、このルールでは検出できません。<br>
+型解決を伴う利用箇所の検査まではしていません。
 
-また、プロパティ未設定のファイルは検査対象外で、`@file:Suppress("ktlint:life-console:no-forbidden-import")` による抑制もできます。minken-mobile でも、feature 層で直接例外型を参照する経路をすべて塞げるわけではありません。
+また、プロパティ未設定のファイルは検査対象外で、`@file:Suppress("ktlint:life-console:no-forbidden-import")` による抑制もできます。今回の例でも、feature 層で直接例外型を参照する経路をすべて塞げるわけではありません。
 
 以前書いた [CLAUDE.md の規約を ESLint カスタムルールにする記事](https://koko206.hatenablog.com/entry/2026/07/08/173341)と同じく、今回も構文で判断できる部分を lint に任せました。レビューでは、lint が見ていない完全修飾名での参照や、例外を認める理由を確認します。
