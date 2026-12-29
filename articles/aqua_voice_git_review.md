@@ -6,6 +6,8 @@
 
 コミット前にレビューを頼みたいので、今回は `git add` した内容が対象です。
 
+※ Aqua Voice のリンク経由で有料プランを契約すると、筆者に紹介料が入ります。
+
 <!-- more -->
 
 ## 同じ行を 2 回編集する
@@ -59,7 +61,7 @@ git diff --cached -U0 -- limit.go
 
 毎回「ステージした方のファイルを開いて」と言うのも面倒なので、ここまでを音声入力の定型文にします。
 
-[Aqua Voice](https://aquavoice.com/) には、短いフレーズを登録した文章に置き換える [Replacements](https://aquavoice.com/guide/replacements) があります。デスクトップアプリの『Style』→『Replacements』→『Add』から、例えば以下の組み合わせを登録します。
+[Aqua Voice](https://aquavoice.dub.link/XE1dM6i) には、短いフレーズを登録した文章に置き換える [Replacements](https://aquavoice.com/guide/replacements) があります。デスクトップアプリの『Style』→『Replacements』→『Add』から、例えば以下の組み合わせを登録します。
 
 呼び出すフレーズの例は「ステージ吟味」です。普段の会話で出てこない組み合わせにしておきます。
 
